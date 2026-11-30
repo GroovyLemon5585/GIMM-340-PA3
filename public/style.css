@@ -8,93 +8,211 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: "Segoe UI", Arial, sans-serif;
-    color: #fff;
-    background: linear-gradient(160deg, #0a1f44 0%, #87ceeb 100%);
+    font-family: "Courier New", monospace;
+    color: #ffd700;
+    background: #1a1a2e;
     background-attachment: fixed;
+    letter-spacing: 0.05em;
 }
 
 .card {
-    width: min(90%, 420px);
-    padding: 2rem;
+    width: min(90%, 500px);
+    padding: 2.5rem;
     text-align: center;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 16px;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+    background: #0f1419;
+    border: 3px solid #ffd700;
+    border-radius: 2px;
+    box-shadow: 0 0 40px rgba(255, 215, 0, 0.4), inset 0 0 20px rgba(255, 215, 0, 0.1);
+    position: relative;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 215, 0, 0.03) 0px,
+        rgba(255, 215, 0, 0.03) 1px,
+        transparent 1px,
+        transparent 2px
+    );
+    pointer-events: none;
+    border-radius: 2px;
 }
 
 h1 {
     margin: 0;
+    font-size: 2.5rem;
+    font-weight: 900;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+    letter-spacing: 0.1em;
 }
 
 .subtitle {
-    margin: 0.25rem 0 1.5rem;
-    opacity: 0.85;
+    margin: 0.5rem 0 1.5rem;
+    opacity: 0.75;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
 }
 
 .reading {
     display: flex;
     align-items: baseline;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: rgba(255, 215, 0, 0.08);
+    border: 2px solid #ffd700;
+    border-radius: 2px;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
 }
 
 #distance {
     font-size: 4.5rem;
-    font-weight: 700;
+    font-weight: 900;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+    letter-spacing: 0.05em;
+}
+
+#angle {
+    font-size: 4.5rem;
+    font-weight: 900;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+    letter-spacing: 0.05em;
 }
 
 .unit {
     font-size: 1.5rem;
+    font-weight: 700;
 }
 
 .status {
     margin: 1rem 0 0.25rem;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
 }
 
 .updated {
     margin: 0;
     font-size: 0.85rem;
-    opacity: 0.8;
+    opacity: 0.7;
+    text-transform: uppercase;
 }
 
 .log-title {
-    margin: 1.5rem 0 0.5rem;
-    font-size: 1.1rem;
+    margin: 2rem 0 1rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
 }
 
 .log {
     max-height: 320px;
     overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 8px;
+    border: 2px solid #ffd700;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.1);
 }
 
 .log table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
 }
 
 .log th,
 .log td {
-    padding: 0.4rem 0.6rem;
+    padding: 0.6rem 0.8rem;
     text-align: center;
+    border-bottom: 1px solid rgba(255, 215, 0, 0.3);
 }
 
 .log th {
     position: sticky;
     top: 0;
-    background: rgba(10, 31, 68, 0.9);
+    background: #1a1a2e;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+    border-bottom: 2px solid #ffd700;
+}
+
+.log tbody tr:nth-child(odd) {
+    background: rgba(255, 215, 0, 0.05);
 }
 
 .log tbody tr:nth-child(even) {
-    background: rgba(255, 255, 255, 0.08);
+    background: transparent;
+}
+
+.log tbody tr:hover {
+    background: rgba(255, 215, 0, 0.12);
 }
 
 .log .empty {
-    opacity: 0.7;
+    opacity: 0.6;
+    font-style: italic;
+}
+
+.test-btn {
+    margin-top: 2rem;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1a1a2e;
+    background: #ffd700;
+    border: 3px solid #ffd700;
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: "Courier New", monospace;
+    transition: all 0.1s ease;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+}
+
+.test-btn:hover:not(:disabled) {
+    background: #ffed4e;
+    box-shadow: 0 0 30px rgba(255, 215, 0, 1);
+    transform: scale(1.05);
+}
+
+.test-btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.test-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 215, 0, 0.05);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #ffd700;
+    border-radius: 2px;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #ffed4e;
 }
