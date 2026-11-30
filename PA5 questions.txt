@@ -1,0 +1,9 @@
+1. The benefits to separating the Twilio file is to remove clutter from the main page to easily change code.
+
+2. I used import and export to keep the Twilio code in a separate file so that index.js file only imported what it needed from it.
+
+3. I kept things like credential validation and client details in the Twilio file, as well as the general Twilio logic, the reason for this was to keep index from getting cluttered, accidental misuse of info, and general security.
+
+4. Separation of concerns is demonstrated by separating the main logic of Twilio, index handles when to send the message and how to send the message, while the Twilio file is actually responsible for sending it.
+
+5. The Twilio module doesn't have anywhere else it can be used in this project, however I have it set so messages are sent every time there is a change in distance and angle. The way it can be made different is if the requirements for sending the SMS were greater, currently to send an sms the Arduino needs to change its distance (height) by 1 meter, and its angle by 15 degrees, however it could be better utilized to send an sms when larger changes occur.
