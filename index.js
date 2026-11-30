@@ -163,14 +163,10 @@ app.get("/api/test-db", async (req, res) => {
 });
 
 app.post("/api/sms/test", async (req, res) => {
-    const { distance, angle, to } = req.body;
+    const { distance, angle } = req.body;
 
-    if (!to) {
-        return res.status(400).json({ message: "Missing required field: 'to' (phone number)" });
-    }
-
-    if (typeof to !== "string") {
-        return res.status(400).json({ message: "'to' must be a string" });
+    if (!process.env.MY_PHONE_NUMBER) {
+        return res.status(400).json({ message: "MY_PHONE_NUMBER not configured in .env" });
     }
 
     let distanceToUse = distance;
@@ -219,7 +215,7 @@ app.post("/api/sms/test", async (req, res) => {
 
     try {
         const result = await sendSMS({
-            to,
+            to: process.env.MY_PHONE_NUMBER,
             from: process.env.TWILIO_PHONE_NUMBER,
             body
         });

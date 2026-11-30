@@ -96,11 +96,6 @@
         }
 
         async function sendTestSMS() {
-            const phoneNumber = prompt("Enter phone number to send SMS to:");
-            if (!phoneNumber) {
-                return;
-            }
-
             testSmsBtn.disabled = true;
             testSmsBtn.textContent = "Sending...";
 
@@ -108,9 +103,7 @@
                 const res = await fetch("/api/sms/test", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        to: phoneNumber
-                    })
+                    body: JSON.stringify({})
                 });
 
                 const result = await res.json();
