@@ -1,6 +1,9 @@
 {
+  "type": "module",
   "dependencies": {
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
-    "mysql2": "^3.11.0"
+    "mysql2": "^3.11.0",
+    "twilio": "^6.3.1"
   }
 }

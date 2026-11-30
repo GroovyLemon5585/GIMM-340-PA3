@@ -1,7 +1,14 @@
-const express = require("express");
-const mysql = require("mysql2/promise");
+import "dotenv/config";
+import express from "express";
+import mysql from "mysql2/promise";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { sendSMS } from "./twilio.js";
 
-const path = require("path");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DISTANCE_ALERT_THRESHOLD_CM = 100;
+const ANGLE_ALERT_THRESHOLD_DEGREES = 15;
+const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
 
 const app = express();
 
@@ -15,9 +22,46 @@ const db = mysql.createPool({
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-let latest = { distance: null, inches: null, time: null };
+let latest = { distance: null, inches: null, angle: null, time: null };
+let alertBaseline = { distance: null, angle: null };
+let lastAlertTime = 0;
 
 const toInches = (cm) => Math.round((cm / 2.54) * 10) / 10;
+
+async function sendSensorAlert(distance, angle) {
+    const changes = [];
+
+    if (Math.abs(distance - alertBaseline.distance) >= DISTANCE_ALERT_THRESHOLD_CM) {
+        const changeCm = distance - alertBaseline.distance;
+        changes.push(
+            `distance ${changeCm > 0 ? "increased" : "decreased"} by ${Math.abs(changeCm) / 100} m`
+        );
+    }
+
+    if (
+        angle !== null &&
+        alertBaseline.angle !== null &&
+        Math.abs(angle - alertBaseline.angle) >= ANGLE_ALERT_THRESHOLD_DEGREES
+    ) {
+        const changeDegrees = angle - alertBaseline.angle;
+        changes.push(
+            `angle ${changeDegrees > 0 ? "increased" : "decreased"} by ${Math.abs(changeDegrees)} degrees`
+        );
+    }
+
+    if (changes.length === 0 || Date.now() - lastAlertTime < ALERT_COOLDOWN_MS) {
+        return;
+    }
+
+    lastAlertTime = Date.now();
+    await sendSMS({
+        body: `Sensor alert: ${changes.join("; ")}.`,
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: process.env.MY_PHONE_NUMBER
+    });
+
+    alertBaseline = { distance, angle: angle === null ? alertBaseline.angle : angle };
+}
 
 app.post("/api/sensor", async (req, res) => {
     console.log(req.body);
@@ -26,13 +70,33 @@ app.post("/api/sensor", async (req, res) => {
         return res.status(400).json({ message: "distance must be a number" });
     }
 
-    latest = { distance, inches: toInches(distance), time: Date.now() };
+    const angle = req.body.angle === undefined || req.body.angle === null
+        ? null
+        : Number(req.body.angle);
+    if (angle !== null && !Number.isFinite(angle)) {
+        return res.status(400).json({ message: "angle must be a number" });
+    }
+
+    latest = { distance, inches: toInches(distance), angle, time: Date.now() };
 
     try {
         await db.execute("INSERT INTO distance (distance) VALUES (?)", [distance]);
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Database error", code: err.code });
+    }
+
+    if (alertBaseline.distance === null) {
+        alertBaseline.distance = distance;
+    }
+    if (angle !== null && alertBaseline.angle === null) {
+        alertBaseline.angle = angle;
+    }
+
+    try {
+        await sendSensorAlert(distance, angle);
+    } catch (err) {
+        console.error("Twilio SMS error:", err.message);
     }
 
     res.json({
