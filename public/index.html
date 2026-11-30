@@ -96,11 +96,6 @@
         }
 
         async function sendTestSMS() {
-            if (!latestData.distance) {
-                alert("No sensor data available yet");
-                return;
-            }
-
             testSmsBtn.disabled = true;
             testSmsBtn.textContent = "Sending...";
 
@@ -108,10 +103,7 @@
                 const res = await fetch("/api/sms/test", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        distance: latestData.distance,
-                        angle: latestData.angle
-                    })
+                    body: JSON.stringify({})
                 });
 
                 const result = await res.json();
