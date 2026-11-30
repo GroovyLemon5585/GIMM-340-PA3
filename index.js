@@ -123,6 +123,85 @@ app.get("/api/readings", async (req, res) => {
     }
 });
 
+app.post("/api/sms", async (req, res) => {
+    const { to, distance, angle } = req.body;
+
+    if (!to) {
+        return res.status(400).json({ message: "Missing required field: 'to'" });
+    }
+
+    if (typeof to !== "string") {
+        return res.status(400).json({ message: "'to' must be a string" });
+    }
+
+    // Validate distance if provided
+    if (distance !== undefined && distance !== null) {
+        if (!Number.isFinite(Number(distance))) {
+            return res.status(400).json({ message: "distance must be a number" });
+        }
+    }
+
+    // Validate angle if provided
+    if (angle !== undefined && angle !== null) {
+        if (!Number.isFinite(Number(angle))) {
+            return res.status(400).json({ message: "angle must be a number" });
+        }
+    }
+
+    // Build message based on what changed (using thresholds)
+    const changes = [];
+
+    if (distance !== undefined && distance !== null) {
+        const distanceNum = Number(distance);
+        const previousDistance = alertBaseline.distance !== null ? alertBaseline.distance : distanceNum;
+        const changeCm = Math.abs(distanceNum - previousDistance);
+        
+        if (changeCm >= DISTANCE_ALERT_THRESHOLD_CM) {
+            const isIncreased = distanceNum > previousDistance;
+            changes.push(
+                `distance ${isIncreased ? "increased" : "decreased"} by ${changeCm} cm`
+            );
+        }
+    }
+
+    if (angle !== undefined && angle !== null) {
+        const angleNum = Number(angle);
+        const previousAngle = alertBaseline.angle !== null ? alertBaseline.angle : angleNum;
+        const changeDegrees = Math.abs(angleNum - previousAngle);
+        
+        if (changeDegrees >= ANGLE_ALERT_THRESHOLD_DEGREES) {
+            const isIncreased = angleNum > previousAngle;
+            changes.push(
+                `angle ${isIncreased ? "increased" : "decreased"} by ${changeDegrees} degrees`
+            );
+        }
+    }
+
+    if (changes.length === 0) {
+        return res.status(400).json({ 
+            message: `No significant changes detected (distance threshold: ${DISTANCE_ALERT_THRESHOLD_CM} cm, angle threshold: ${ANGLE_ALERT_THRESHOLD_DEGREES} degrees)` 
+        });
+    }
+
+    const body = `Sensor alert: ${changes.join("; ")}.`;
+
+    try {
+        const result = await sendSMS({
+            to,
+            from: process.env.TWILIO_PHONE_NUMBER,
+            body
+        });
+        res.status(200).json({ 
+            message: "SMS sent successfully",
+            body: body,
+            sid: result.sid 
+        });
+    } catch (err) {
+        console.error("SMS endpoint error:", err.message);
+        res.status(500).json({ message: "Failed to send SMS", error: err.message });
+    }
+});
+
 [3000].forEach((p) => {
     app.listen(p, "0.0.0.0", () => {
         console.log(`Server running on port ${p}`);
