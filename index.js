@@ -155,23 +155,39 @@ app.post("/api/sms/test", async (req, res) => {
         return res.status(400).json({ message: "MY_PHONE_NUMBER not configured" });
     }
 
-    if (distance === undefined || distance === null) {
-        return res.status(400).json({ message: "Missing required field: 'distance'" });
+    let distanceToUse = distance;
+    let angleToUse = angle;
+
+    // If no distance provided, fetch the most recent from database
+    if (distanceToUse === undefined || distanceToUse === null) {
+        try {
+            const [rows] = await db.execute(
+                "SELECT distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1"
+            );
+            if (rows.length === 0) {
+                return res.status(400).json({ message: "No data available in database" });
+            }
+            distanceToUse = rows[0].distance;
+            angleToUse = rows[0].angle;
+        } catch (err) {
+            console.error(err);
+            return res.status(500).json({ message: "Database error", code: err.code });
+        }
     }
 
-    const distanceValidation = validateDistance(distance);
+    const distanceValidation = validateDistance(distanceToUse);
     if (!distanceValidation.valid) {
         return res.status(400).json({ message: distanceValidation.error });
     }
 
-    const angleValidation = validateAngle(angle);
+    const angleValidation = validateAngle(angleToUse);
     if (!angleValidation.valid) {
         return res.status(400).json({ message: angleValidation.error });
     }
 
     const changes = [];
-    const distanceNum = Number(distance);
-    const angleNum = angle !== null ? Number(angle) : null;
+    const distanceNum = Number(distanceToUse);
+    const angleNum = angleToUse !== null ? Number(angleToUse) : null;
 
     changes.push(`distance: ${distanceNum} m`);
     if (angleNum !== null) {
