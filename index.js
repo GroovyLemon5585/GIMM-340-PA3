@@ -148,6 +148,20 @@ app.post("/api/sms", async (req, res) => {
     }
 });
 
+app.get("/api/test-db", async (req, res) => {
+    try {
+        console.log("Testing database connection...");
+        const [rows] = await db.execute(
+            "SELECT distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1"
+        );
+        console.log("Database query successful. Rows:", rows);
+        res.json({ success: true, data: rows, rowCount: rows.length });
+    } catch (err) {
+        console.error("Database test error:", err);
+        res.status(500).json({ success: false, error: err.message, code: err.code });
+    }
+});
+
 app.post("/api/sms/test", async (req, res) => {
     const { distance, angle } = req.body;
 
@@ -161,17 +175,20 @@ app.post("/api/sms/test", async (req, res) => {
     // If no distance provided, fetch the most recent from database
     if (distanceToUse === undefined || distanceToUse === null) {
         try {
+            console.log("Fetching data from database...");
             const [rows] = await db.execute(
                 "SELECT distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1"
             );
+            console.log("Database query result:", rows);
             if (rows.length === 0) {
                 return res.status(400).json({ message: "No data available in database" });
             }
             distanceToUse = rows[0].distance;
             angleToUse = rows[0].angle;
+            console.log("Using database values - distance:", distanceToUse, "angle:", angleToUse);
         } catch (err) {
-            console.error(err);
-            return res.status(500).json({ message: "Database error", code: err.code });
+            console.error("Database error:", err);
+            return res.status(500).json({ message: "Database error", code: err.code, error: err.message });
         }
     }
 
