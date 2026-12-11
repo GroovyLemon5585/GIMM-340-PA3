@@ -5,13 +5,16 @@ import { runInNewContext } from "node:vm";
 
 test("dashboard displays temperature, including missing readings", async () => {
     const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+    const graphScript = await readFile(new URL("../graphs.js", import.meta.url), "utf8");
     const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     const elements = new Map();
     function element() {
         return {
-            textContent: "", innerHTML: "", children: [],
+            textContent: "", innerHTML: "", children: [], attributes: {},
             addEventListener() {},
-            appendChild(child) { this.children.push(child); }
+            appendChild(child) { this.children.push(child); },
+            replaceChildren(...children) { this.children = children; },
+            setAttribute(name, value) { this.attributes[name] = String(value); }
         };
     }
     const document = {
@@ -21,7 +24,12 @@ test("dashboard displays temperature, including missing readings", async () => {
             }
             return elements.get(id);
         },
-        createElement() { return element(); }
+        createElement() { return element(); },
+        createElementNS(_namespace, name) {
+            const result = element();
+            result.tagName = name;
+            return result;
+        }
     };
     let data = { distance: 25, temperature: 0 };
     let sensorOk = true;
@@ -33,6 +41,7 @@ test("dashboard displays temperature, including missing readings", async () => {
         }),
         setInterval() {}
     };
+    runInNewContext(graphScript, context);
     runInNewContext(script, context);
     await context.refresh();
     assert.equal(elements.get("distance").textContent, "25.00");
@@ -52,4 +61,44 @@ test("dashboard displays temperature, including missing readings", async () => {
     sensorOk = false;
     await context.refresh();
     assert.equal(elements.get("status").textContent, "Unable to load sensor data");
+});
+
+test("graphs order readings, preserve missing-value gaps and handle empty data", async () => {
+    const script = await readFile(new URL("../graphs.js", import.meta.url), "utf8");
+    const graphs = new Map();
+    const document = {
+        getElementById(id) {
+            if (!graphs.has(id)) graphs.set(id, { children: [], replaceChildren(...children) { this.children = children; }, appendChild(child) { this.children.push(child); } });
+            return graphs.get(id);
+        },
+        createElementNS(_namespace, name) {
+            return {
+                tagName: name, attributes: {}, textContent: "",
+                setAttribute(key, value) { this.attributes[key] = String(value); }
+            };
+        }
+    };
+    const context = { document };
+    runInNewContext(script, context);
+    context.renderGraphs([
+        { id: 4, distance: 30, temperature: 20 },
+        { id: 3, distance: 20, temperature: null },
+        { id: 2, distance: 10, temperature: 0 },
+        { id: 1, distance: 0, temperature: -10 }
+    ]);
+
+    const distance = graphs.get("distanceGraph").children;
+    const temperature = graphs.get("temperatureGraph").children;
+    assert.equal(distance.find((item) => item.tagName === "path").attributes.d.match(/M/g).length, 1);
+    assert.equal(temperature.find((item) => item.tagName === "path").attributes.d.match(/M/g).length, 2);
+    assert.ok(temperature.some((item) => item.tagName === "circle"));
+    assert.ok(distance.some((item) => item.textContent === "1"));
+    assert.ok(distance.some((item) => item.textContent === "4"));
+
+    context.renderGraphs([]);
+    assert.equal(graphs.get("distanceGraph").children[0].textContent, "No readings available");
+    context.renderGraphs([{ id: 1, distance: 0, temperature: null }]);
+    assert.ok(graphs.get("distanceGraph").children.some((item) => item.tagName === "circle"));
+    assert.equal(graphs.get("distanceGraph").children.find((item) => item.textContent === "1").attributes.x, "325");
+    assert.equal(graphs.get("temperatureGraph").children[0].textContent, "No readings available");
 });

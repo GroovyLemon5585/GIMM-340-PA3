@@ -1,5 +1,6 @@
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 
 const routes = new Map();
 const queries = [];
@@ -45,6 +46,12 @@ mock.module(new URL("../twilio.js", import.meta.url), {
 });
 
 await import("../index.js");
+
+test("server exposes the graph script", () => {
+    let file;
+    routes.get("GET /graphs.js")({}, { sendFile(path) { file = path; } });
+    assert.equal(file, fileURLToPath(new URL("../graphs.js", import.meta.url)));
+});
 
 async function request(method, path, body) {
     const response = {

@@ -26,6 +26,9 @@ const db = mysql.createPool({
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/graphs.js", (_req, res) => {
+    res.sendFile(path.join(__dirname, "graphs.js"));
+});
 
 app.post("/api/sensor", async (req, res) => {
     console.log(req.body);

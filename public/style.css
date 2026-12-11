@@ -103,6 +103,33 @@ h1 {
     text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
 }
 
+.graph {
+    display: block;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid #ffd700;
+}
+
+.graph-grid {
+    stroke: rgba(255, 215, 0, 0.3);
+}
+
+.graph-label,
+.graph-message {
+    fill: #ffd700;
+    font: 16px "Courier New", monospace;
+}
+
+.graph-line {
+    fill: none;
+    stroke: #ffd700;
+    stroke-width: 3;
+}
+
+.graph-point {
+    fill: #ffd700;
+}
+
 .log {
     max-height: 320px;
     overflow-y: auto;

@@ -18,6 +18,12 @@
 
         <p id="status" class="status">Waiting for data...</p>
 
+        <h2 class="log-title">Distance (cm)</h2>
+        <svg id="distanceGraph" class="graph" viewBox="0 0 600 230" role="img" aria-label="Distance by reading ID"></svg>
+
+        <h2 class="log-title">Temperature (°C)</h2>
+        <svg id="temperatureGraph" class="graph" viewBox="0 0 600 230" role="img" aria-label="Temperature by reading ID"></svg>
+
         <h2 class="log-title">Recorded Data (<span id="count">0</span>)</h2>
         <div class="log">
             <table>
@@ -33,6 +39,7 @@
         <button id="testSmsBtn" class="test-btn">Send Test SMS</button>
     </main>
 
+    <script src="graphs.js"></script>
     <script>
         const distanceEl = document.getElementById("distance");
         const statusEl = document.getElementById("status");
@@ -64,11 +71,14 @@
                 if (!listRes.ok) {
                     throw new Error("Failed to load recorded data");
                 }
-                renderEntries(await listRes.json());
+                const readings = await listRes.json();
+                renderEntries(readings);
+                renderGraphs(readings);
             } catch (err) {
                 console.error(err);
                 countEl.textContent = "--";
                 entriesEl.innerHTML = '<tr><td colspan="3" class="empty">Unable to load recorded data</td></tr>';
+                showGraphMessage("Unable to load recorded data");
             }
         }
 
