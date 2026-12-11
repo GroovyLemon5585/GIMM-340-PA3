@@ -226,7 +226,6 @@ function renderGraphs(readings) {
     temperatureReadings = readings
         .filter((reading) => reading.id != null && Number.isFinite(Number(reading.id)))
         .slice()
-        .sort((a, b) => Number(a.id) - Number(b.id))
-        .slice(-1000);
+        .sort((a, b) => Number(a.id) - Number(b.id));
     updateTemperatureGraph();
 }
