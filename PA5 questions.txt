@@ -6,4 +6,4 @@
 
 4. Separation of concerns is demonstrated by separating the main logic of Twilio, index handles when to send the message and how to send the message, while the Twilio file is actually responsible for sending it.
 
-5. The Twilio module doesn't have anywhere else it can be used in this project, however I have it set so messages are sent every time there is a change in distance and angle. The way it can be made different is if the requirements for sending the SMS were greater, currently to send an sms the Arduino needs to change its distance (height) by 1 meter, and its angle by 15 degrees, however it could be better utilized to send an sms when larger changes occur.
+5. The Twilio module doesn't have anywhere else it can be used in this project, however I have it set so messages are sent when the distance changes by at least 1 meter. It could be better utilized to send an sms when larger changes occur.

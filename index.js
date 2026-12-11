@@ -6,9 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sendSMS } from "./twilio.js";
 import {
     DISTANCE_ALERT_THRESHOLD_CM,
-    ANGLE_ALERT_THRESHOLD_DEGREES,
     validateDistance,
-    validateAngle,
     sendSensorAlert,
     getChangeMessages,
     getAlertBaseline,
@@ -38,12 +36,6 @@ app.post("/api/sensor", async (req, res) => {
     }
     const distance = distanceValidation.value;
 
-    const angleValidation = validateAngle(req.body.angle);
-    if (!angleValidation.valid) {
-        return res.status(400).json({ message: angleValidation.error });
-    }
-    const angle = angleValidation.value;
-
     const { temperature = null, humidity = null } = req.body;
     if (temperature !== null && (typeof temperature !== "number" || !Number.isFinite(temperature))) {
         return res.status(400).json({ message: "temperature must be a number in Celsius" });
@@ -64,14 +56,11 @@ app.post("/api/sensor", async (req, res) => {
 
     const baseline = getAlertBaseline();
     if (baseline.distance === null) {
-        updateAlertBaseline(distance, null);
-    }
-    if (angle !== null && baseline.angle === null) {
-        updateAlertBaseline(null, angle);
+        updateAlertBaseline(distance);
     }
 
     try {
-        await sendSensorAlert(distance, angle);
+        await sendSensorAlert(distance);
     } catch (err) {
         console.error("Twilio SMS error:", err.message);
     }
@@ -119,7 +108,7 @@ app.get("/api/readings", async (req, res) => {
 });
 
 app.post("/api/sms", async (req, res) => {
-    const { to, distance, angle } = req.body;
+    const { to, distance } = req.body;
 
     if (!to) {
         return res.status(400).json({ message: "Missing required field: 'to'" });
@@ -137,19 +126,11 @@ app.post("/api/sms", async (req, res) => {
         }
     }
 
-    // Validate angle if provided
-    if (angle !== undefined && angle !== null) {
-        const angleValidation = validateAngle(angle);
-        if (!angleValidation.valid) {
-            return res.status(400).json({ message: angleValidation.error });
-        }
-    }
-
-    const changes = getChangeMessages(distance, angle);
+    const changes = getChangeMessages(distance);
 
     if (changes.length === 0) {
         return res.status(400).json({ 
-            message: `No significant changes detected (distance threshold: ${DISTANCE_ALERT_THRESHOLD_CM} cm, angle threshold: ${ANGLE_ALERT_THRESHOLD_DEGREES} degrees)` 
+            message: `No significant changes detected (distance threshold: ${DISTANCE_ALERT_THRESHOLD_CM} cm)`
         });
     }
 
@@ -187,14 +168,13 @@ app.get("/api/test-db", async (req, res) => {
 });
 
 app.post("/api/sms/test", async (req, res) => {
-    const { distance, angle } = req.body;
+    const { distance } = req.body;
 
     if (!process.env.MY_PHONE_NUMBER) {
         return res.status(400).json({ message: "MY_PHONE_NUMBER not configured in .env" });
     }
 
     let distanceToUse = distance;
-    let angleToUse = angle ?? null;
 
     // If no distance provided, fetch the most recent from database
     if (distanceToUse === undefined || distanceToUse === null) {
@@ -208,7 +188,7 @@ app.post("/api/sms/test", async (req, res) => {
                 return res.status(400).json({ message: "No data available in database" });
             }
             distanceToUse = rows[0].distance;
-            console.log("Using database values - distance:", distanceToUse, "angle:", angleToUse);
+            console.log("Using database value - distance:", distanceToUse);
         } catch (err) {
             console.error("Database error:", err);
             return res.status(500).json({ message: "Database error", code: err.code, error: err.message });
@@ -220,19 +200,10 @@ app.post("/api/sms/test", async (req, res) => {
         return res.status(400).json({ message: distanceValidation.error });
     }
 
-    const angleValidation = validateAngle(angleToUse);
-    if (!angleValidation.valid) {
-        return res.status(400).json({ message: angleValidation.error });
-    }
-
     const changes = [];
     const distanceNum = Number(distanceToUse);
-    const angleNum = angleToUse !== null ? Number(angleToUse) : null;
 
     changes.push(`distance: ${distanceNum} m`);
-    if (angleNum !== null) {
-        changes.push(`angle: ${angleNum} degrees`);
-    }
 
     const body = `Test SMS: ${changes.join("; ")}.`;
 

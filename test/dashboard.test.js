@@ -23,7 +23,7 @@ test("dashboard displays temperature and humidity, including missing readings", 
         },
         createElement() { return element(); }
     };
-    let data = { distance: 25, angle: null, temperature: 0, humidity: 51.2, time: Date.now() };
+    let data = { distance: 25, temperature: 0, humidity: 51.2 };
     let sensorOk = true;
     const context = {
         document,
@@ -46,7 +46,7 @@ test("dashboard displays temperature and humidity, including missing readings", 
     assert.deepEqual(rows[0].children.map((cell) => cell.textContent), [1, 25, 0, 51.2]);
     assert.deepEqual(rows[1].children.map((cell) => cell.textContent), [2, 26, "--", "--"]);
 
-    data = { distance: 25, angle: null, temperature: null, humidity: null, time: Date.now() };
+    data = { distance: 25, temperature: null, humidity: null };
     await context.refresh();
     sensorOk = false;
     await context.refresh();

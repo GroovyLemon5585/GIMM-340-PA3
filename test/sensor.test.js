@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const routes = new Map();
 const queries = [];
 const readings = [];
+const messages = [];
 let databaseError = false;
 const app = {
     use() {},
@@ -35,6 +36,11 @@ mock.module("mysql2/promise", {
                 throw new Error(`Unexpected query: ${sql}`);
             }
         })
+    }
+});
+mock.module(new URL("../twilio.js", import.meta.url), {
+    namedExports: {
+        sendSMS: async (message) => { messages.push(message); return { sid: "test-sid" }; }
     }
 });
 
@@ -125,4 +131,34 @@ test("sensor endpoint rejects invalid DHT readings without updating state", asyn
     }
     assert.equal(queries.length, queryCount);
     assert.deepEqual((await request("GET", "/api/sensor")).body, previous);
+});
+
+test("distance alerts and test messages work without angle handling", async () => {
+    const previousPhone = process.env.MY_PHONE_NUMBER;
+    process.env.MY_PHONE_NUMBER = "test-recipient";
+    try {
+        let response = await request("POST", "/api/sensor", { distance: 124, angle: "invalid" });
+        assert.equal(response.statusCode, 200);
+        assert.equal(messages.length, 0);
+
+        response = await request("POST", "/api/sensor", { distance: 125 });
+        assert.equal(response.statusCode, 200);
+        assert.equal(messages.length, 1);
+        assert.equal(messages[0].body, "Sensor alert: distance increased by 1 m.");
+
+        response = await request("POST", "/api/sms", { to: "test-recipient", distance: 225 });
+        assert.equal(response.statusCode, 200);
+        assert.equal(response.body.body, "Sensor alert: distance increased by 100 cm.");
+
+        response = await request("POST", "/api/sms/test", { distance: 25 });
+        assert.equal(response.statusCode, 200);
+        assert.match(response.body.body, /^Test SMS: distance: 25\b/);
+        assert.doesNotMatch(response.body.body, /angle/i);
+    } finally {
+        if (previousPhone === undefined) {
+            delete process.env.MY_PHONE_NUMBER;
+        } else {
+            process.env.MY_PHONE_NUMBER = previousPhone;
+        }
+    }
 });
