@@ -102,3 +102,41 @@ test("graphs order readings, preserve missing-value gaps and handle empty data",
     assert.equal(graphs.get("distanceGraph").children.find((item) => item.textContent === "1").attributes.x, "325");
     assert.equal(graphs.get("temperatureGraph").children[0].textContent, "No readings available");
 });
+
+test("table still displays readings when the graph script is unavailable", async () => {
+    const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+    const elements = new Map();
+    function element() {
+        return {
+            textContent: "", innerHTML: "", children: [], hidden: true,
+            addEventListener() {},
+            appendChild(child) { this.children.push(child); }
+        };
+    }
+    const document = {
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, element());
+            return elements.get(id);
+        },
+        createElement() { return element(); }
+    };
+    const context = {
+        document,
+        console: { error() {} },
+        fetch: async (url) => ({
+            ok: true,
+            json: async () => url === "/api/readings"
+                ? [{ id: 1, distance: 25, temperature: 22 }]
+                : { distance: 25, temperature: 22 }
+        }),
+        setInterval() {}
+    };
+    runInNewContext(script, context);
+    await context.loadEntries();
+    assert.equal(elements.get("count").textContent, 1);
+    const row = elements.get("entries").children.at(-1);
+    assert.deepEqual(row.children.map((cell) => cell.textContent), [1, 25, 22]);
+    assert.equal(elements.get("graphStatus").hidden, false);
+    assert.equal(elements.get("graphStatus").textContent, "Unable to display graphs");
+});

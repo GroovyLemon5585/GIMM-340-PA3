@@ -18,6 +18,7 @@
 
         <p id="status" class="status">Waiting for data...</p>
 
+        <p id="graphStatus" class="status" hidden></p>
         <h2 class="log-title">Distance (cm)</h2>
         <svg id="distanceGraph" class="graph" viewBox="0 0 600 230" role="img" aria-label="Distance by reading ID"></svg>
 
@@ -43,6 +44,7 @@
     <script>
         const distanceEl = document.getElementById("distance");
         const statusEl = document.getElementById("status");
+        const graphStatusEl = document.getElementById("graphStatus");
         const entriesEl = document.getElementById("entries");
         const countEl = document.getElementById("count");
         const testSmsBtn = document.getElementById("testSmsBtn");
@@ -73,12 +75,26 @@
                 }
                 const readings = await listRes.json();
                 renderEntries(readings);
-                renderGraphs(readings);
+                try {
+                    if (typeof renderGraphs !== "function") {
+                        throw new Error("Graph script failed to load");
+                    }
+                    renderGraphs(readings);
+                    graphStatusEl.hidden = true;
+                } catch (err) {
+                    console.error(err);
+                    graphStatusEl.textContent = "Unable to display graphs";
+                    graphStatusEl.hidden = false;
+                }
             } catch (err) {
                 console.error(err);
                 countEl.textContent = "--";
                 entriesEl.innerHTML = '<tr><td colspan="3" class="empty">Unable to load recorded data</td></tr>';
-                showGraphMessage("Unable to load recorded data");
+                if (typeof showGraphMessage === "function") {
+                    showGraphMessage("Unable to load recorded data");
+                }
+                graphStatusEl.textContent = "Unable to load graph data";
+                graphStatusEl.hidden = false;
             }
         }
 
