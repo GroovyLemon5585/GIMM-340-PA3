@@ -96,7 +96,7 @@ test("graphs order readings, preserve missing-value gaps and handle empty data",
     const distance = graphs.get("distanceGraph").children;
     const temperature = graphs.get("temperatureGraph").children;
     assert.equal(distance.filter((item) => item.tagName === "circle").length, 1);
-    assert.ok(!distance.some((item) => item.tagName === "path"));
+    assert.equal(distance.filter((item) => item.tagName === "path").length, 1);
     context.renderGraphs(Array.from({ length: 250 }, (_, i) => ({ id: i + 1, distance: 10, temperature: 1 })));
     assert.equal(graphs.get("distanceGraph").children.filter((item) => item.tagName === "circle").length, 3);
     context.renderGraphs([

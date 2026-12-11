@@ -181,12 +181,14 @@ function renderGraph(id, readings, field, scatter = false) {
     }, "Reading ID"));
 
     if (scatter) {
+        graph.appendChild(graphElement("path", {
+            d: points.map((point, i) => `${i ? "L" : "M"} ${x(point)} ${y(point)}`).join(" "),
+            class: "graph-line"
+        }));
         for (const point of points) {
-            if (point.value !== null) {
-                graph.appendChild(graphElement("circle", {
-                    cx: x(point), cy: y(point), r: 3, class: "graph-point"
-                }));
-            }
+            graph.appendChild(graphElement("circle", {
+                cx: x(point), cy: y(point), r: 3, class: "graph-point"
+            }));
         }
         return;
     }
