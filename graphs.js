@@ -109,7 +109,7 @@ function renderGraph(id, readings, field, scatter = false) {
         .filter((reading) => reading.id != null && Number.isFinite(Number(reading.id)))
         .slice()
         .sort((a, b) => Number(a.id) - Number(b.id));
-    const points = ordered.map((reading) => {
+    let points = ordered.map((reading) => {
         const raw = reading[field];
         const value = raw === null || raw === undefined || raw === "" ? null : Number(raw);
         return {
@@ -117,6 +117,19 @@ function renderGraph(id, readings, field, scatter = false) {
             value: value !== null && Number.isFinite(value) ? value : null
         };
     });
+    if (scatter) {
+        const averaged = [];
+        for (let i = 0; i < points.length; i += 100) {
+            const group = points.slice(i, i + 100);
+            const valid = group.filter((point) => point.value !== null);
+            if (valid.length === 0) continue;
+            averaged.push({
+                id: group.reduce((sum, point) => sum + point.id, 0) / group.length,
+                value: valid.reduce((sum, point) => sum + point.value, 0) / valid.length
+            });
+        }
+        points = averaged;
+    }
     const values = points.filter((point) => point.value !== null).map((point) => point.value);
     graph.replaceChildren();
 
