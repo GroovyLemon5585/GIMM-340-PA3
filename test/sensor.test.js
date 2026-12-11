@@ -32,7 +32,7 @@ mock.module("mysql2/promise", {
                     return [{}];
                 }
                 if (sql.includes("FROM final_readings")) {
-                    return [sql.includes("LIMIT 1000") ? [...readings].reverse() : readings.slice(-1)];
+                    return [sql.includes("LIMIT 1") ? readings.slice(-1) : [...readings].reverse()];
                 }
                 throw new Error(`Unexpected query: ${sql}`);
             }
@@ -100,7 +100,7 @@ test("sensor endpoint stores readings and reads the latest from final_readings",
     const history = await request("GET", "/api/readings");
     assert.deepEqual(history.body[0], { id: 4, distance: "30", temperature: "21" });
     assert.deepEqual(history.body[2], { id: 2, distance: 25, temperature: null });
-    assert.equal(queries.at(-1)[0], "SELECT id, distance, temp FROM final_readings ORDER BY id DESC LIMIT 1000");
+    assert.equal(queries.at(-1)[0], "SELECT id, distance, temp FROM final_readings ORDER BY id DESC");
 
     const testDb = await request("GET", "/api/test-db");
     assert.equal(testDb.statusCode, 200);
