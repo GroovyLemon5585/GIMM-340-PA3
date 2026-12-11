@@ -21,6 +21,18 @@
             <span class="unit">°</span>
         </div>
 
+        <div class="reading">
+            <span>Temperature:</span>
+            <span id="temperature">--</span>
+            <span class="unit">°C</span>
+        </div>
+
+        <div class="reading">
+            <span>Humidity:</span>
+            <span id="humidity">--</span>
+            <span class="unit">%</span>
+        </div>
+
         <p id="status" class="status">Waiting for data...</p>
         <p class="updated">Last update: <span id="updated">never</span></p>
 
@@ -42,6 +54,8 @@
     <script>
         const distanceEl = document.getElementById("distance");
         const angleEl = document.getElementById("angle");
+        const temperatureEl = document.getElementById("temperature");
+        const humidityEl = document.getElementById("humidity");
         const statusEl = document.getElementById("status");
         const updatedEl = document.getElementById("updated");
         const entriesEl = document.getElementById("entries");
@@ -88,6 +102,8 @@
                 latestData = { distance: data.distance, angle: data.angle };
                 distanceEl.textContent = Number(data.distance).toFixed(2);
                 angleEl.textContent = data.angle !== null && data.angle !== undefined ? Number(data.angle).toFixed(0) : "--";
+                temperatureEl.textContent = data.temperature != null ? Number(data.temperature).toFixed(1) : "--";
+                humidityEl.textContent = data.humidity != null ? Number(data.humidity).toFixed(1) : "--";
                 statusEl.textContent = "Connected";
                 updatedEl.textContent = new Date(data.time).toLocaleTimeString();
             } catch (err) {

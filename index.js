@@ -29,7 +29,7 @@ const db = mysql.createPool({
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-let latest = { distance: null, angle: null, time: null };
+let latest = { distance: null, angle: null, temperature: null, humidity: null, time: null };
 
 app.post("/api/sensor", async (req, res) => {
     console.log(req.body);
@@ -46,10 +46,18 @@ app.post("/api/sensor", async (req, res) => {
     }
     const angle = angleValidation.value;
 
-    latest = { distance, angle, time: Date.now() };
+    const { temperature = null, humidity = null } = req.body;
+    if (temperature !== null && (typeof temperature !== "number" || !Number.isFinite(temperature))) {
+        return res.status(400).json({ message: "temperature must be a number in Celsius" });
+    }
+    if (humidity !== null && (typeof humidity !== "number" || !Number.isFinite(humidity) || humidity < 0 || humidity > 100)) {
+        return res.status(400).json({ message: "humidity must be a number between 0 and 100" });
+    }
+
+    latest = { distance, angle, temperature, humidity, time: Date.now() };
 
     try {
-        await db.execute("INSERT INTO distance (distance, angle) VALUES (?, ?)", [distance, angle]);
+        await db.execute("INSERT INTO final_readings (distance, angle) VALUES (?, ?)", [distance, angle]);
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Database error", code: err.code });
@@ -81,7 +89,7 @@ app.get("/api/sensor", (req, res) => {
 app.get("/api/readings", async (req, res) => {
     try {
         const [rows] = await db.execute(
-            "SELECT distance_id, distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1000"
+            "SELECT distance_id, distance, angle FROM final_readings ORDER BY distance_id DESC LIMIT 1000"
         );
         res.json(rows.map((r) => ({
             id: r.distance_id,
@@ -152,7 +160,7 @@ app.get("/api/test-db", async (req, res) => {
     try {
         console.log("Testing database connection...");
         const [rows] = await db.execute(
-            "SELECT distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1"
+            "SELECT distance, angle FROM final_readings ORDER BY distance_id DESC LIMIT 1"
         );
         console.log("Database query successful. Rows:", rows);
         res.json({ success: true, data: rows, rowCount: rows.length });
@@ -177,7 +185,7 @@ app.post("/api/sms/test", async (req, res) => {
         try {
             console.log("Fetching data from database...");
             const [rows] = await db.execute(
-                "SELECT distance, angle FROM distance ORDER BY distance_id DESC LIMIT 1"
+                "SELECT distance, angle FROM final_readings ORDER BY distance_id DESC LIMIT 1"
             );
             console.log("Database query result:", rows);
             if (rows.length === 0) {
