@@ -103,7 +103,7 @@ function changeTemperatureRange(changedStart) {
 temperatureRangeStart.addEventListener("input", () => changeTemperatureRange(true));
 temperatureRangeEnd.addEventListener("input", () => changeTemperatureRange(false));
 
-function renderGraph(id, readings, field) {
+function renderGraph(id, readings, field, scatter = false) {
     const graph = document.getElementById(id);
     const ordered = readings
         .filter((reading) => reading.id != null && Number.isFinite(Number(reading.id)))
@@ -167,6 +167,17 @@ function renderGraph(id, readings, field) {
         x: (left + right) / 2, y: 218, "text-anchor": "middle", class: "graph-label"
     }, "Reading ID"));
 
+    if (scatter) {
+        for (const point of points) {
+            if (point.value !== null) {
+                graph.appendChild(graphElement("circle", {
+                    cx: x(point), cy: y(point), r: 3, class: "graph-point"
+                }));
+            }
+        }
+        return;
+    }
+
     let path = "";
     let previousValue = false;
     for (let i = 0; i < points.length; i++) {
@@ -187,7 +198,7 @@ function renderGraph(id, readings, field) {
 }
 
 function renderGraphs(readings) {
-    renderGraph("distanceGraph", readings, "distance");
+    renderGraph("distanceGraph", readings, "distance", true);
     temperatureReadings = readings
         .filter((reading) => reading.id != null && Number.isFinite(Number(reading.id)))
         .slice()
