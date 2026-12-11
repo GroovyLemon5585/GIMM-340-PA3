@@ -204,6 +204,12 @@ h1 {
     font: 16px "Courier New", monospace;
 }
 
+.graph-trend {
+    fill: none;
+    stroke: #2ecc71;
+    stroke-width: 3;
+}
+
 .graph-line {
     fill: none;
     stroke: #ffd700;

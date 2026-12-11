@@ -96,9 +96,12 @@ test("graphs order readings, preserve missing-value gaps and handle empty data",
     const distance = graphs.get("distanceGraph").children;
     const temperature = graphs.get("temperatureGraph").children;
     assert.equal(distance.filter((item) => item.tagName === "circle").length, 1);
-    assert.equal(distance.filter((item) => item.tagName === "path").length, 1);
+    assert.equal(distance.filter((item) => item.tagName === "line" && item.attributes.class === "graph-trend").length, 0);
     context.renderGraphs(Array.from({ length: 250 }, (_, i) => ({ id: i + 1, distance: 10, temperature: 1 })));
     assert.equal(graphs.get("distanceGraph").children.filter((item) => item.tagName === "circle").length, 3);
+    const trendChildren = graphs.get("distanceGraph").children;
+    assert.ok(trendChildren.findIndex((item) => item.attributes.class === "graph-trend") <
+        trendChildren.findIndex((item) => item.tagName === "circle"));
     context.renderGraphs([
         { id: 4, distance: 30, temperature: 20 },
         { id: 3, distance: null, temperature: null },

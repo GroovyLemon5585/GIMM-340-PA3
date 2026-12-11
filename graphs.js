@@ -181,10 +181,19 @@ function renderGraph(id, readings, field, scatter = false) {
     }, "Reading ID"));
 
     if (scatter) {
-        graph.appendChild(graphElement("path", {
-            d: points.map((point, i) => `${i ? "L" : "M"} ${x(point)} ${y(point)}`).join(" "),
-            class: "graph-line"
-        }));
+        if (points.length > 1) {
+            const n = points.length;
+            const meanX = points.reduce((sum, point) => sum + point.id, 0) / n;
+            const meanY = points.reduce((sum, point) => sum + point.value, 0) / n;
+            const spread = points.reduce((sum, point) => sum + (point.id - meanX) ** 2, 0);
+            const slope = spread === 0 ? 0 : points.reduce((sum, point) => sum + (point.id - meanX) * (point.value - meanY), 0) / spread;
+            const fit = (id) => meanY + slope * (id - meanX);
+            graph.appendChild(graphElement("line", {
+                x1: left, y1: y({ value: fit(firstId) }),
+                x2: right, y2: y({ value: fit(lastId) }),
+                class: "graph-trend"
+            }));
+        }
         for (const point of points) {
             graph.appendChild(graphElement("circle", {
                 cx: x(point), cy: y(point), r: 3, class: "graph-point"
