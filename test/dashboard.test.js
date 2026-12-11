@@ -18,6 +18,8 @@ test("dashboard displays temperature, including missing readings", async () => {
         };
     }
     const document = {
+        querySelector() { return element(); },
+        createDocumentFragment() { return element(); },
         getElementById(id) {
             if (!elements.has(id)) {
                 elements.set(id, element());
@@ -52,7 +54,7 @@ test("dashboard displays temperature, including missing readings", async () => {
         { id: 1, distance: 25, temperature: 0 },
         { id: 2, distance: 26, temperature: null }
     ]);
-    const rows = elements.get("entries").children;
+    const rows = elements.get("entries").children[0].children;
     assert.deepEqual(rows[0].children.map((cell) => cell.textContent), [1, 25, 0]);
     assert.deepEqual(rows[1].children.map((cell) => cell.textContent), [2, 26, "--"]);
 
@@ -193,7 +195,11 @@ test("table still displays readings when the graph script is unavailable", async
             appendChild(child) { this.children.push(child); }
         };
     }
+    const log = { scrollTop: 0, clientHeight: 300, scrollHeight: 1000, listeners: {},
+        addEventListener(name, callback) { this.listeners[name] = callback; } };
     const document = {
+        querySelector() { return log; },
+        createDocumentFragment() { return element(); },
         getElementById(id) {
             if (!elements.has(id)) elements.set(id, element());
             return elements.get(id);
@@ -214,8 +220,23 @@ test("table still displays readings when the graph script is unavailable", async
     runInNewContext(script, context);
     await context.loadEntries();
     assert.equal(elements.get("count").textContent, 1);
-    const row = elements.get("entries").children.at(-1);
+    const row = elements.get("entries").children.at(-1).children[0];
     assert.deepEqual(row.children.map((cell) => cell.textContent), [1, 25, 22]);
     assert.equal(elements.get("graphStatus").hidden, false);
     assert.equal(elements.get("graphStatus").textContent, "Unable to display graphs");
+
+    const body = elements.get("entries");
+    body.children = [];
+    context.renderEntries(Array.from({ length: 1200 }, (_, i) => ({ id: 1200 - i, distance: 1, temperature: 1 })));
+    const loaded = () => body.children.reduce((sum, child) => sum + (child.children.length > 3 ? child.children.length : 1), 0);
+    assert.equal(loaded(), 500);
+    log.scrollTop = 0;
+    log.listeners.scroll();
+    assert.equal(loaded(), 500);
+    log.scrollTop = 700;
+    log.listeners.scroll();
+    assert.equal(loaded(), 1000);
+    log.listeners.scroll();
+    log.listeners.scroll();
+    assert.equal(loaded(), 1200);
 });

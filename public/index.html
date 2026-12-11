@@ -62,23 +62,48 @@
         const countEl = document.getElementById("count");
         const testSmsBtn = document.getElementById("testSmsBtn");
 
-        function renderEntries(readings) {
-            countEl.textContent = readings.length;
-            entriesEl.innerHTML = "";
-            if (readings.length === 0) {
-                entriesEl.innerHTML = '<tr><td colspan="3" class="empty">No entries yet</td></tr>';
-                return;
-            }
-            for (const reading of readings) {
+        const logEl = document.querySelector(".log");
+        const ROW_BATCH = 500;
+        let allReadings = [];
+        let renderedRows = 0;
+
+        function appendRows(count) {
+            const fragment = document.createDocumentFragment();
+            const end = Math.min(renderedRows + count, allReadings.length);
+            for (const reading of allReadings.slice(renderedRows, end)) {
                 const row = document.createElement("tr");
                 for (const value of [reading.id, reading.distance, reading.temperature ?? "--"]) {
                     const td = document.createElement("td");
                     td.textContent = value;
                     row.appendChild(td);
                 }
-                entriesEl.appendChild(row);
+                fragment.appendChild(row);
             }
+            entriesEl.appendChild(fragment);
+            renderedRows = end;
         }
+
+        function renderEntries(readings) {
+            const scrollTop = logEl.scrollTop;
+            const keep = Math.max(renderedRows, ROW_BATCH);
+            allReadings = readings;
+            countEl.textContent = readings.length;
+            entriesEl.innerHTML = "";
+            renderedRows = 0;
+            if (readings.length === 0) {
+                entriesEl.innerHTML = '<tr><td colspan="3" class="empty">No entries yet</td></tr>';
+                return;
+            }
+            appendRows(keep);
+            logEl.scrollTop = scrollTop;
+        }
+
+        logEl.addEventListener("scroll", () => {
+            if (renderedRows < allReadings.length &&
+                logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 100) {
+                appendRows(ROW_BATCH);
+            }
+        });
 
         async function loadEntries() {
             try {
