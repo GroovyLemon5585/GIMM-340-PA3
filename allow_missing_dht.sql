@@ -1,0 +1,3 @@
+ALTER TABLE final_readings
+    MODIFY COLUMN temp DECIMAL(10, 0) NULL,
+    MODIFY COLUMN humidity DECIMAL(10, 0) NULL;

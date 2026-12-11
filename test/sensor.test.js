@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 const routes = new Map();
 const queries = [];
+const readings = [];
+let databaseError = false;
 const app = {
     use() {},
     post(path, handler) { routes.set(`POST ${path}`, handler); },
@@ -17,7 +19,21 @@ mock.module("express", { defaultExport: express });
 mock.module("mysql2/promise", {
     defaultExport: {
         createPool: () => ({
-            execute: async (...args) => { queries.push(args); return [[]]; }
+            execute: async (...args) => {
+                queries.push(args);
+                if (databaseError) {
+                    throw Object.assign(new Error("Database unavailable"), { code: "TEST_DB_ERROR" });
+                }
+                const [sql, values] = args;
+                if (sql.startsWith("INSERT INTO final_readings")) {
+                    readings.push({ id: readings.length + 1, distance: values[0], temp: values[1], humidity: values[2] });
+                    return [{}];
+                }
+                if (sql.includes("FROM final_readings")) {
+                    return [sql.includes("LIMIT 1000") ? [...readings].reverse() : readings.slice(-1)];
+                }
+                throw new Error(`Unexpected query: ${sql}`);
+            }
         })
     }
 });
@@ -34,23 +50,25 @@ async function request(method, path, body) {
     return response;
 }
 
-test("sensor endpoint exposes DHT readings and accepts older senders", async () => {
+test("sensor endpoint stores readings and reads the latest from final_readings", async () => {
     const initial = await request("GET", "/api/sensor");
     assert.deepEqual(initial.body, {
-        distance: null, angle: null, temperature: null, humidity: null, time: null
+        distance: null, temperature: null, humidity: null
     });
 
     let response = await request("POST", "/api/sensor", {
         distance: 25, temperature: 23.5, humidity: 51.2
     });
     assert.equal(response.statusCode, 200);
+    assert.deepEqual(queries.at(-1), [
+        "INSERT INTO final_readings (distance, temp, humidity) VALUES (?, ?, ?)",
+        [25, 23.5, 51.2]
+    ]);
     let latest = (await request("GET", "/api/sensor")).body;
     assert.equal(latest.distance, 25);
-    assert.equal(latest.angle, null);
     assert.equal(latest.temperature, 23.5);
     assert.equal(latest.humidity, 51.2);
-    assert.equal(typeof latest.time, "number");
-    assert.deepEqual(queries.at(-1)[1], [25, null]);
+    assert.equal(queries.at(-1)[0], "SELECT distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1");
 
     response = await request("POST", "/api/sensor", { distance: 25 });
     assert.equal(response.statusCode, 200);
@@ -65,6 +83,29 @@ test("sensor endpoint exposes DHT readings and accepts older senders", async () 
     latest = (await request("GET", "/api/sensor")).body;
     assert.equal(latest.temperature, 0);
     assert.equal(latest.humidity, 0);
+
+    readings.push({ id: 4, distance: "30", temp: "21", humidity: "60" });
+    latest = (await request("GET", "/api/sensor")).body;
+    assert.deepEqual(latest, { distance: 30, temperature: 21, humidity: 60 });
+    const history = await request("GET", "/api/readings");
+    assert.equal(history.body[0].id, 4);
+    assert.equal(queries.at(-1)[0], "SELECT id, distance FROM final_readings ORDER BY id DESC LIMIT 1000");
+
+    const testDb = await request("GET", "/api/test-db");
+    assert.equal(testDb.statusCode, 200);
+    assert.equal(queries.at(-1)[0], "SELECT distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1");
+});
+
+test("sensor endpoint reports database failures", async () => {
+    databaseError = true;
+    try {
+        const get = await request("GET", "/api/sensor");
+        assert.equal(get.statusCode, 500);
+        const post = await request("POST", "/api/sensor", { distance: 25 });
+        assert.equal(post.statusCode, 500);
+    } finally {
+        databaseError = false;
+    }
 });
 
 test("sensor endpoint rejects invalid DHT readings without updating state", async () => {

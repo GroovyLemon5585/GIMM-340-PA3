@@ -13,12 +13,7 @@
 
         <div class="reading">
             <span id="distance">--</span>
-            <span class="unit">m</span>
-        </div>
-
-        <div class="reading">
-            <span id="angle">--</span>
-            <span class="unit">°</span>
+            <span class="unit">cm</span>
         </div>
 
         <div class="reading">
@@ -34,16 +29,15 @@
         </div>
 
         <p id="status" class="status">Waiting for data...</p>
-        <p class="updated">Last update: <span id="updated">never</span></p>
 
         <h2 class="log-title">Recorded Data (<span id="count">0</span>)</h2>
         <div class="log">
             <table>
                 <thead>
-                    <tr><th>#</th><th>Distance (m)</th><th>Angle (°)</th></tr>
+                    <tr><th>#</th><th>Distance (cm)</th></tr>
                 </thead>
                 <tbody id="entries">
-                    <tr><td colspan="3" class="empty">No entries yet</td></tr>
+                    <tr><td colspan="2" class="empty">No entries yet</td></tr>
                 </tbody>
             </table>
         </div>
@@ -53,26 +47,23 @@
 
     <script>
         const distanceEl = document.getElementById("distance");
-        const angleEl = document.getElementById("angle");
         const temperatureEl = document.getElementById("temperature");
         const humidityEl = document.getElementById("humidity");
         const statusEl = document.getElementById("status");
-        const updatedEl = document.getElementById("updated");
         const entriesEl = document.getElementById("entries");
         const countEl = document.getElementById("count");
         const testSmsBtn = document.getElementById("testSmsBtn");
-        let latestData = { distance: null, angle: null };
 
         function renderEntries(readings) {
             countEl.textContent = readings.length;
             entriesEl.innerHTML = "";
             if (readings.length === 0) {
-                entriesEl.innerHTML = '<tr><td colspan="3" class="empty">No entries yet</td></tr>';
+                entriesEl.innerHTML = '<tr><td colspan="2" class="empty">No entries yet</td></tr>';
                 return;
             }
             for (const reading of readings) {
                 const row = document.createElement("tr");
-                for (const value of [reading.id, reading.distance, reading.angle ?? "--"]) {
+                for (const value of [reading.id, reading.distance]) {
                     const td = document.createElement("td");
                     td.textContent = value;
                     row.appendChild(td);
@@ -94,20 +85,20 @@
             loadEntries();
             try {
                 const res = await fetch("/api/sensor");
+                if (!res.ok) {
+                    throw new Error("Failed to load sensor readings");
+                }
                 const data = await res.json();
                 if (data.distance === null || data.distance === undefined) {
                     statusEl.textContent = "Waiting for data...";
                     return;
                 }
-                latestData = { distance: data.distance, angle: data.angle };
                 distanceEl.textContent = Number(data.distance).toFixed(2);
-                angleEl.textContent = data.angle !== null && data.angle !== undefined ? Number(data.angle).toFixed(0) : "--";
                 temperatureEl.textContent = data.temperature != null ? Number(data.temperature).toFixed(1) : "--";
                 humidityEl.textContent = data.humidity != null ? Number(data.humidity).toFixed(1) : "--";
                 statusEl.textContent = "Connected";
-                updatedEl.textContent = new Date(data.time).toLocaleTimeString();
             } catch (err) {
-                statusEl.textContent = "Server unreachable";
+                statusEl.textContent = "Unable to load sensor data";
             }
         }
 
