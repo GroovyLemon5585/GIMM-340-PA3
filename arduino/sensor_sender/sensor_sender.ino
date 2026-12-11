@@ -2,7 +2,7 @@
 #include <DHT.h>
 
 // Install the Adafruit DHT sensor library and Adafruit Unified Sensor.
-// Connect the DHT11 data pin to pin 8.
+// Connect the DHT11 data pin to pin 7.
 char ssid[] = "YOUR_WIFI_NAME";
 char pass[] = "YOUR_WIFI_PASSWORD";
 
@@ -11,7 +11,7 @@ int port = 3000;
 
 const int trigPin = 9;
 const int echoPin = 10;
-const int dhtPin = 8;
+const int dhtPin = 7;
 
 DHT dht(dhtPin, DHT11);
 WiFiClient client;
@@ -54,31 +54,14 @@ void setup() {
   pinMode(echoPin, INPUT);
   dht.begin();
 
-  while (!Serial);
-
   if (WiFi.status() == WL_NO_MODULE) {
     Serial.println("Wi-Fi module not found.");
-    while (true);
   }
 
-  Serial.println("Connecting to Wi-Fi...");
-  while (WiFi.status() != WL_CONNECTED) {
-    WiFi.begin(ssid, pass);
-    delay(10000);
-  }
-
-  Serial.println("Connected!");
-  Serial.print("IP Address: ");
-  Serial.println(WiFi.localIP());
+  delay(2000);
 }
 
 void loop() {
-  if (WiFi.status() != WL_CONNECTED) {
-    WiFi.begin(ssid, pass);
-    delay(10000);
-    return;
-  }
-
   digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
   digitalWrite(trigPin, HIGH);
@@ -98,18 +81,25 @@ void loop() {
   float humidity = dht.readHumidity();
   float temperature = dht.readTemperature();
 
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println(" %");
+
   if (isnan(temperature) || isnan(humidity)) {
     Serial.println("DHT11 reading failed.");
-  } else {
-    Serial.print("Temperature: ");
-    Serial.print(temperature);
-    Serial.println(" C");
-    Serial.print("Humidity: ");
-    Serial.print(humidity);
-    Serial.println(" %");
   }
 
-  if (distanceCm > 0) {
+  int wifiStatus = WiFi.status();
+  if (wifiStatus == WL_NO_MODULE) {
+    Serial.println("Wi-Fi module not found.");
+  } else if (wifiStatus != WL_CONNECTED) {
+    Serial.println("Connecting to Wi-Fi...");
+    WiFi.begin(ssid, pass);
+    delay(10000);
+  } else if (distanceCm > 0) {
     sendDistance(distanceCm, temperature, humidity);
   }
 

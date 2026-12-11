@@ -22,10 +22,10 @@
         <div class="log">
             <table>
                 <thead>
-                    <tr><th>#</th><th>Distance (cm)</th><th>Temperature (°C)</th><th>Humidity (%)</th></tr>
+                    <tr><th>#</th><th>Distance (cm)</th><th>Temperature (°C)</th></tr>
                 </thead>
                 <tbody id="entries">
-                    <tr><td colspan="4" class="empty">No entries yet</td></tr>
+                    <tr><td colspan="3" class="empty">No entries yet</td></tr>
                 </tbody>
             </table>
         </div>
@@ -44,12 +44,12 @@
             countEl.textContent = readings.length;
             entriesEl.innerHTML = "";
             if (readings.length === 0) {
-                entriesEl.innerHTML = '<tr><td colspan="4" class="empty">No entries yet</td></tr>';
+                entriesEl.innerHTML = '<tr><td colspan="3" class="empty">No entries yet</td></tr>';
                 return;
             }
             for (const reading of readings) {
                 const row = document.createElement("tr");
-                for (const value of [reading.id, reading.distance, reading.temperature ?? "--", reading.humidity ?? "--"]) {
+                for (const value of [reading.id, reading.distance, reading.temperature ?? "--"]) {
                     const td = document.createElement("td");
                     td.textContent = value;
                     row.appendChild(td);
@@ -68,7 +68,7 @@
             } catch (err) {
                 console.error(err);
                 countEl.textContent = "--";
-                entriesEl.innerHTML = '<tr><td colspan="4" class="empty">Unable to load recorded data</td></tr>';
+                entriesEl.innerHTML = '<tr><td colspan="3" class="empty">Unable to load recorded data</td></tr>';
             }
         }
 

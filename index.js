@@ -36,18 +36,14 @@ app.post("/api/sensor", async (req, res) => {
     }
     const distance = distanceValidation.value;
 
-    const { temperature = null, humidity = null } = req.body;
+    const { temperature = null } = req.body;
     if (temperature !== null && (typeof temperature !== "number" || !Number.isFinite(temperature))) {
         return res.status(400).json({ message: "temperature must be a number in Celsius" });
     }
-    if (humidity !== null && (typeof humidity !== "number" || !Number.isFinite(humidity) || humidity < 0 || humidity > 100)) {
-        return res.status(400).json({ message: "humidity must be a number between 0 and 100" });
-    }
-
     try {
         await db.execute(
-            "INSERT INTO final_readings (distance, temp, humidity) VALUES (?, ?, ?)",
-            [distance, temperature, humidity]
+            "INSERT INTO final_readings (distance, temp) VALUES (?, ?)",
+            [distance, temperature]
         );
     } catch (err) {
         console.error(err);
@@ -73,16 +69,15 @@ app.post("/api/sensor", async (req, res) => {
 app.get("/api/sensor", async (req, res) => {
     try {
         const [rows] = await db.execute(
-            "SELECT distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1"
+            "SELECT distance, temp FROM final_readings ORDER BY id DESC LIMIT 1"
         );
         if (rows.length === 0) {
-            return res.json({ distance: null, temperature: null, humidity: null });
+            return res.json({ distance: null, temperature: null });
         }
         const reading = rows[0];
         res.json({
             distance: Number(reading.distance),
-            temperature: reading.temp === null ? null : Number(reading.temp),
-            humidity: reading.humidity === null ? null : Number(reading.humidity)
+            temperature: reading.temp === null ? null : Number(reading.temp)
         });
     } catch (err) {
         console.error(err);
@@ -93,13 +88,12 @@ app.get("/api/sensor", async (req, res) => {
 app.get("/api/readings", async (req, res) => {
     try {
         const [rows] = await db.execute(
-            "SELECT id, distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1000"
+            "SELECT id, distance, temp FROM final_readings ORDER BY id DESC LIMIT 1000"
         );
         res.json(rows.map((r) => ({
             id: r.id,
             distance: r.distance,
-            temperature: r.temp,
-            humidity: r.humidity
+            temperature: r.temp
         })));
     } catch (err) {
         console.error(err);
@@ -157,7 +151,7 @@ app.get("/api/test-db", async (req, res) => {
     try {
         console.log("Testing database connection...");
         const [rows] = await db.execute(
-            "SELECT distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1"
+            "SELECT distance, temp FROM final_readings ORDER BY id DESC LIMIT 1"
         );
         console.log("Database query successful. Rows:", rows);
         res.json({ success: true, data: rows, rowCount: rows.length });
