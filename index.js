@@ -104,11 +104,13 @@ app.get("/api/sensor", async (req, res) => {
 app.get("/api/readings", async (req, res) => {
     try {
         const [rows] = await db.execute(
-            "SELECT id, distance FROM final_readings ORDER BY id DESC LIMIT 1000"
+            "SELECT id, distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1000"
         );
         res.json(rows.map((r) => ({
             id: r.id,
-            distance: r.distance
+            distance: r.distance,
+            temperature: r.temp,
+            humidity: r.humidity
         })));
     } catch (err) {
         console.error(err);

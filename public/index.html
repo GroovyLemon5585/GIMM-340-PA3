@@ -16,28 +16,16 @@
             <span class="unit">cm</span>
         </div>
 
-        <div class="reading">
-            <span>Temperature:</span>
-            <span id="temperature">--</span>
-            <span class="unit">°C</span>
-        </div>
-
-        <div class="reading">
-            <span>Humidity:</span>
-            <span id="humidity">--</span>
-            <span class="unit">%</span>
-        </div>
-
         <p id="status" class="status">Waiting for data...</p>
 
         <h2 class="log-title">Recorded Data (<span id="count">0</span>)</h2>
         <div class="log">
             <table>
                 <thead>
-                    <tr><th>#</th><th>Distance (cm)</th></tr>
+                    <tr><th>#</th><th>Distance (cm)</th><th>Temperature (°C)</th><th>Humidity (%)</th></tr>
                 </thead>
                 <tbody id="entries">
-                    <tr><td colspan="2" class="empty">No entries yet</td></tr>
+                    <tr><td colspan="4" class="empty">No entries yet</td></tr>
                 </tbody>
             </table>
         </div>
@@ -47,8 +35,6 @@
 
     <script>
         const distanceEl = document.getElementById("distance");
-        const temperatureEl = document.getElementById("temperature");
-        const humidityEl = document.getElementById("humidity");
         const statusEl = document.getElementById("status");
         const entriesEl = document.getElementById("entries");
         const countEl = document.getElementById("count");
@@ -58,12 +44,12 @@
             countEl.textContent = readings.length;
             entriesEl.innerHTML = "";
             if (readings.length === 0) {
-                entriesEl.innerHTML = '<tr><td colspan="2" class="empty">No entries yet</td></tr>';
+                entriesEl.innerHTML = '<tr><td colspan="4" class="empty">No entries yet</td></tr>';
                 return;
             }
             for (const reading of readings) {
                 const row = document.createElement("tr");
-                for (const value of [reading.id, reading.distance]) {
+                for (const value of [reading.id, reading.distance, reading.temperature ?? "--", reading.humidity ?? "--"]) {
                     const td = document.createElement("td");
                     td.textContent = value;
                     row.appendChild(td);
@@ -75,10 +61,15 @@
         async function loadEntries() {
             try {
                 const listRes = await fetch("/api/readings");
-                if (listRes.ok) {
-                    renderEntries(await listRes.json());
+                if (!listRes.ok) {
+                    throw new Error("Failed to load recorded data");
                 }
-            } catch (err) {}
+                renderEntries(await listRes.json());
+            } catch (err) {
+                console.error(err);
+                countEl.textContent = "--";
+                entriesEl.innerHTML = '<tr><td colspan="4" class="empty">Unable to load recorded data</td></tr>';
+            }
         }
 
         async function refresh() {
@@ -94,8 +85,6 @@
                     return;
                 }
                 distanceEl.textContent = Number(data.distance).toFixed(2);
-                temperatureEl.textContent = data.temperature != null ? Number(data.temperature).toFixed(1) : "--";
-                humidityEl.textContent = data.humidity != null ? Number(data.humidity).toFixed(1) : "--";
                 statusEl.textContent = "Connected";
             } catch (err) {
                 statusEl.textContent = "Unable to load sensor data";

@@ -36,19 +36,18 @@ test("dashboard displays temperature and humidity, including missing readings", 
     runInNewContext(script, context);
     await context.refresh();
     assert.equal(elements.get("distance").textContent, "25.00");
-    assert.equal(elements.get("temperature").textContent, "0.0");
-    assert.equal(elements.get("humidity").textContent, "51.2");
     assert.doesNotMatch(html, /angle/i);
 
-    context.renderEntries([{ id: 1, distance: 25, angle: 90 }]);
-    const row = elements.get("entries").children[0];
-    assert.deepEqual(row.children.map((cell) => cell.textContent), [1, 25]);
+    context.renderEntries([
+        { id: 1, distance: 25, temperature: 0, humidity: 51.2 },
+        { id: 2, distance: 26, temperature: null, humidity: null }
+    ]);
+    const rows = elements.get("entries").children;
+    assert.deepEqual(rows[0].children.map((cell) => cell.textContent), [1, 25, 0, 51.2]);
+    assert.deepEqual(rows[1].children.map((cell) => cell.textContent), [2, 26, "--", "--"]);
 
     data = { distance: 25, angle: null, temperature: null, humidity: null, time: Date.now() };
     await context.refresh();
-    assert.equal(elements.get("temperature").textContent, "--");
-    assert.equal(elements.get("humidity").textContent, "--");
-
     sensorOk = false;
     await context.refresh();
     assert.equal(elements.get("status").textContent, "Unable to load sensor data");

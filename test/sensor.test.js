@@ -88,8 +88,9 @@ test("sensor endpoint stores readings and reads the latest from final_readings",
     latest = (await request("GET", "/api/sensor")).body;
     assert.deepEqual(latest, { distance: 30, temperature: 21, humidity: 60 });
     const history = await request("GET", "/api/readings");
-    assert.equal(history.body[0].id, 4);
-    assert.equal(queries.at(-1)[0], "SELECT id, distance FROM final_readings ORDER BY id DESC LIMIT 1000");
+    assert.deepEqual(history.body[0], { id: 4, distance: "30", temperature: "21", humidity: "60" });
+    assert.deepEqual(history.body[2], { id: 2, distance: 25, temperature: null, humidity: null });
+    assert.equal(queries.at(-1)[0], "SELECT id, distance, temp, humidity FROM final_readings ORDER BY id DESC LIMIT 1000");
 
     const testDb = await request("GET", "/api/test-db");
     assert.equal(testDb.statusCode, 200);
