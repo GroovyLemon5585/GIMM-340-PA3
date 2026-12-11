@@ -68,7 +68,13 @@ test("graphs order readings, preserve missing-value gaps and handle empty data",
     const graphs = new Map();
     const document = {
         getElementById(id) {
-            if (!graphs.has(id)) graphs.set(id, { children: [], replaceChildren(...children) { this.children = children; }, appendChild(child) { this.children.push(child); } });
+            if (!graphs.has(id)) graphs.set(id, {
+                children: [], attributes: {}, listeners: {},
+                replaceChildren(...children) { this.children = children; },
+                appendChild(child) { this.children.push(child); },
+                setAttribute(key, value) { this.attributes[key] = String(value); },
+                addEventListener(name, callback) { this.listeners[name] = callback; }
+            });
             return graphs.get(id);
         },
         createElementNS(_namespace, name) {
@@ -101,6 +107,69 @@ test("graphs order readings, preserve missing-value gaps and handle empty data",
     assert.ok(graphs.get("distanceGraph").children.some((item) => item.tagName === "circle"));
     assert.equal(graphs.get("distanceGraph").children.find((item) => item.textContent === "1").attributes.x, "325");
     assert.equal(graphs.get("temperatureGraph").children[0].textContent, "No readings available");
+});
+
+test("temperature range starts with 100 and lets both endpoints select up to 1000 readings", async () => {
+    const script = await readFile(new URL("../graphs.js", import.meta.url), "utf8");
+    const elements = new Map();
+    const document = {
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, {
+                children: [], attributes: {}, listeners: {},
+                replaceChildren(...children) { this.children = children; },
+                appendChild(child) { this.children.push(child); },
+                setAttribute(key, value) { this.attributes[key] = String(value); },
+                addEventListener(name, callback) { this.listeners[name] = callback; }
+            });
+            return elements.get(id);
+        },
+        createElementNS() {
+            return { setAttribute() {}, textContent: "" };
+        }
+    };
+    const context = { document };
+    runInNewContext(script, context);
+    const readings = Array.from({ length: 1000 }, (_, index) => ({
+        id: index + 1, distance: index, temperature: index
+    })).reverse();
+    context.renderGraphs(readings);
+    const button = elements.get("temperatureRangeButton");
+    const start = elements.get("temperatureRangeStart");
+    const end = elements.get("temperatureRangeEnd");
+    const label = elements.get("temperatureRangeLabel");
+
+    button.listeners.click();
+    assert.equal(button.attributes["aria-pressed"], "true");
+    assert.equal(elements.get("temperatureRangeControls").hidden, false);
+    assert.equal(label.textContent, "Readings 901–1000 (100 points)");
+
+    start.value = 0;
+    start.listeners.input();
+    assert.equal(label.textContent, "Readings 1–1000 (1000 points)");
+    end.value = 99;
+    end.listeners.input();
+    assert.equal(label.textContent, "Readings 1–100 (100 points)");
+
+    context.renderGraphs([{ id: 1001, distance: 0, temperature: 0 }, ...readings.slice(0, 999)]);
+    assert.equal(label.textContent, "Readings 2–100 (99 points)");
+
+    button.listeners.click();
+    assert.equal(elements.get("temperatureRangeControls").hidden, true);
+    button.listeners.click();
+    assert.equal(label.textContent, "Readings 902–1001 (100 points)");
+
+    context.renderGraphs([]);
+    assert.equal(start.disabled, true);
+    assert.equal(end.disabled, true);
+    assert.equal(label.textContent, "No readings available");
+    context.renderGraphs(readings.slice(-10));
+    assert.equal(start.disabled, false);
+    assert.equal(label.textContent, "Readings 1–10 (10 points)");
+    end.value = 2;
+    end.listeners.input();
+    start.value = 7;
+    start.listeners.input();
+    assert.equal(label.textContent, "Readings 3–3 (1 point)");
 });
 
 test("table still displays readings when the graph script is unavailable", async () => {

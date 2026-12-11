@@ -22,7 +22,20 @@
         <h2 class="log-title">Distance (cm)</h2>
         <svg id="distanceGraph" class="graph" viewBox="0 0 600 230" role="img" aria-label="Distance by reading ID"></svg>
 
-        <h2 class="log-title">Temperature (°C)</h2>
+        <div class="graph-heading">
+            <h2 class="log-title">Temperature (°C)</h2>
+            <button id="temperatureRangeButton" class="range-button" type="button" aria-pressed="false" aria-controls="temperatureRangeControls">Select range</button>
+        </div>
+        <div id="temperatureRangeControls" class="range-controls" hidden>
+            <p id="temperatureRangeLabel" aria-live="polite">No readings available</p>
+            <div class="range-track">
+                <input id="temperatureRangeStart" type="range" min="0" max="0" value="0" aria-label="First temperature reading" disabled>
+                <input id="temperatureRangeEnd" type="range" min="0" max="0" value="0" aria-label="Last temperature reading" disabled>
+            </div>
+            <div class="range-endpoints">
+                <span>First reading</span><span>Last reading</span>
+            </div>
+        </div>
         <svg id="temperatureGraph" class="graph" viewBox="0 0 600 230" role="img" aria-label="Temperature by reading ID"></svg>
 
         <h2 class="log-title">Recorded Data (<span id="count">0</span>)</h2>

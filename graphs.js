@@ -1,4 +1,14 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
+const temperatureRangeButton = document.getElementById("temperatureRangeButton");
+const temperatureRangeControls = document.getElementById("temperatureRangeControls");
+const temperatureRangeStart = document.getElementById("temperatureRangeStart");
+const temperatureRangeEnd = document.getElementById("temperatureRangeEnd");
+const temperatureRangeLabel = document.getElementById("temperatureRangeLabel");
+let temperatureReadings = [];
+let temperatureRangeEnabled = false;
+let followLatestTemperature = true;
+let temperatureStartId = null;
+let temperatureEndId = null;
 
 function graphElement(name, attributes, text) {
     const element = document.createElementNS(svgNamespace, name);
@@ -12,6 +22,10 @@ function graphElement(name, attributes, text) {
 }
 
 function showGraphMessage(message) {
+    temperatureReadings = [];
+    temperatureRangeStart.disabled = true;
+    temperatureRangeEnd.disabled = true;
+    temperatureRangeLabel.textContent = message;
     for (const id of ["distanceGraph", "temperatureGraph"]) {
         const graph = document.getElementById(id);
         graph.replaceChildren(graphElement("text", {
@@ -19,6 +33,75 @@ function showGraphMessage(message) {
         }, message));
     }
 }
+
+function updateTemperatureGraph() {
+    if (!temperatureRangeEnabled) {
+        renderGraph("temperatureGraph", temperatureReadings, "temperature");
+        return;
+    }
+
+    const count = temperatureReadings.length;
+    temperatureRangeStart.disabled = count === 0;
+    temperatureRangeEnd.disabled = count === 0;
+    const maximumIndex = String(Math.max(0, count - 1));
+    if (temperatureRangeStart.max !== maximumIndex) temperatureRangeStart.max = maximumIndex;
+    if (temperatureRangeEnd.max !== maximumIndex) temperatureRangeEnd.max = maximumIndex;
+    if (count === 0) {
+        temperatureRangeLabel.textContent = "No readings available";
+        renderGraph("temperatureGraph", [], "temperature");
+        return;
+    }
+
+    let start;
+    let end;
+    if (followLatestTemperature) {
+        start = Math.max(0, count - 100);
+        end = count - 1;
+    } else {
+        start = temperatureReadings.findIndex((reading) => Number(reading.id) >= temperatureStartId);
+        if (start === -1) start = count - 1;
+        end = count - 1;
+        while (end > 0 && Number(temperatureReadings[end].id) > temperatureEndId) end--;
+        if (end < start) end = start;
+    }
+
+    temperatureStartId = Number(temperatureReadings[start].id);
+    temperatureEndId = Number(temperatureReadings[end].id);
+    if (temperatureRangeStart.value !== String(start)) temperatureRangeStart.value = start;
+    if (temperatureRangeEnd.value !== String(end)) temperatureRangeEnd.value = end;
+    temperatureRangeStart.setAttribute("aria-valuetext", `Reading ${temperatureStartId}`);
+    temperatureRangeEnd.setAttribute("aria-valuetext", `Reading ${temperatureEndId}`);
+    const pointCount = end - start + 1;
+    const label = `Readings ${temperatureStartId}–${temperatureEndId} (${pointCount} ${pointCount === 1 ? "point" : "points"})`;
+    if (temperatureRangeLabel.textContent !== label) temperatureRangeLabel.textContent = label;
+    renderGraph("temperatureGraph", temperatureReadings.slice(start, end + 1), "temperature");
+}
+
+temperatureRangeButton.addEventListener("click", () => {
+    temperatureRangeEnabled = !temperatureRangeEnabled;
+    temperatureRangeControls.hidden = !temperatureRangeEnabled;
+    temperatureRangeButton.setAttribute("aria-pressed", String(temperatureRangeEnabled));
+    temperatureRangeButton.textContent = temperatureRangeEnabled ? "Close range" : "Select range";
+    if (temperatureRangeEnabled) followLatestTemperature = true;
+    updateTemperatureGraph();
+});
+
+function changeTemperatureRange(changedStart) {
+    if (temperatureReadings.length === 0) return;
+    let start = Number(temperatureRangeStart.value);
+    let end = Number(temperatureRangeEnd.value);
+    if (start > end) {
+        if (changedStart) start = end;
+        else end = start;
+    }
+    followLatestTemperature = false;
+    temperatureStartId = Number(temperatureReadings[start].id);
+    temperatureEndId = Number(temperatureReadings[end].id);
+    updateTemperatureGraph();
+}
+
+temperatureRangeStart.addEventListener("input", () => changeTemperatureRange(true));
+temperatureRangeEnd.addEventListener("input", () => changeTemperatureRange(false));
 
 function renderGraph(id, readings, field) {
     const graph = document.getElementById(id);
@@ -105,5 +188,10 @@ function renderGraph(id, readings, field) {
 
 function renderGraphs(readings) {
     renderGraph("distanceGraph", readings, "distance");
-    renderGraph("temperatureGraph", readings, "temperature");
+    temperatureReadings = readings
+        .filter((reading) => reading.id != null && Number.isFinite(Number(reading.id)))
+        .slice()
+        .sort((a, b) => Number(a.id) - Number(b.id))
+        .slice(-1000);
+    updateTemperatureGraph();
 }
